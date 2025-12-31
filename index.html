@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="km">
+  <head>
+    <meta charset="UTF-8" />
+    <title>សួស្តីឆ្នាំថ្មី ២០២៦</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <!-- React -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+      body {
+        margin: 0;
+        background: linear-gradient(135deg, #ff7eb3, #ff758c, #c9184a);
+        color: white;
+        font-family: "Noto Sans Khmer", Arial, sans-serif;
+        overflow: hidden;
+      }
+
+      .secret-box {
+        background: rgba(255, 255, 255, 0.18);
+        backdrop-filter: blur(6px);
+        padding: 24px;
+        border-radius: 20px;
+        max-width: 420px;
+        margin-top: 24px;
+        line-height: 1.8;
+        animation: fadeIn 2.5s ease;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+      }
+
+      .secret-box p {
+        font-size: 1.15rem;
+      }
+
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background: url("us2.jpg") center / cover no-repeat;
+        filter: brightness(0.55) blur(1px);
+        transform: scale(1.05);
+        z-index: -2;
+      }
+
+      canvas {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+      }
+
+      .container {
+        position: relative;
+        z-index: 2;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+        padding: 16px;
+      }
+
+      h1 {
+        font-size: clamp(2rem, 6vw, 3.5rem);
+        margin-bottom: 10px;
+      }
+
+      h2 {
+        font-weight: normal;
+        opacity: 0.85;
+        margin-bottom: 24px;
+        font-size: clamp(1rem, 3.5vw, 1.3rem);
+      }
+
+      .countdown {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(120px, 1fr));
+        gap: 16px;
+        max-width: 400px;
+        width: 100%;
+      }
+
+      .box {
+        background: rgba(255, 255, 255, 0.15);
+        padding: 20px;
+        border-radius: 14px;
+      }
+
+      .number {
+        font-size: clamp(1.8rem, 5vw, 2.8rem);
+        font-weight: bold;
+      }
+
+      .label {
+        font-size: 0.9rem;
+        opacity: 0.8;
+      }
+
+      @media (max-width: 600px) {
+        .countdown {
+          grid-template-columns: 1fr 1fr;
+        }
+
+        h1 {
+          font-size: 2rem;
+        }
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: scale(0.95);
+        }
+
+        to {
+          opacity: 1;
+          transform: scale(1);
+        }
+      }
+
+      .love-text {
+        max-width: 420px;
+        font-size: 1.1rem;
+        line-height: 1.7;
+        opacity: 0.95;
+        margin-top: 20px;
+      }
+
+      .hearts {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 3;
+        overflow: hidden;
+      }
+
+      .heart {
+        position: absolute;
+        bottom: -20px;
+        font-size: 20px;
+        animation: floatUp linear forwards;
+        opacity: 0.8;
+      }
+
+      @keyframes floatUp {
+        0% {
+          transform: translateY(0) scale(1);
+          opacity: 0;
+        }
+
+        10% {
+          opacity: 1;
+        }
+
+        100% {
+          transform: translateY(-110vh) scale(1.8);
+          opacity: 0;
+        }
+      }
+
+      .typing-name {
+        font-size: clamp(1.4rem, 5vw, 2.2rem);
+        font-weight: bold;
+        margin-bottom: 12px;
+        letter-spacing: 1px;
+      }
+
+      .cursor {
+        display: inline-block;
+        margin-left: 4px;
+        animation: blink 1s infinite;
+      }
+
+      @keyframes blink {
+        0%,
+        50%,
+        100% {
+          opacity: 1;
+        }
+
+        25%,
+        75% {
+          opacity: 0;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="hearts"></div>
+
+    <canvas id="fireworks"></canvas>
+    <audio
+      id="sound"
+      src="https://cdn.pixabay.com/audio/2022/03/15/audio_9b4b1e8b6a.mp3"
+    ></audio>
+    <div id="root"></div>
+
+    <script type="text/babel">
+      function TypingName({ text, speed = 120 }) {
+        const [displayed, setDisplayed] = React.useState("");
+        const index = React.useRef(0);
+
+        React.useEffect(() => {
+          const timer = setInterval(() => {
+            setDisplayed((prev) => prev + text[index.current]);
+            index.current++;
+
+            if (index.current >= text.length) clearInterval(timer);
+          }, speed);
+
+          return () => clearInterval(timer);
+        }, [text, speed]);
+
+        return (
+          <div className="typing-name">
+            {displayed}
+            <span className="cursor">|</span>
+          </div>
+        );
+      }
+
+      const khmerDigits = ["០", "១", "២", "៣", "៤", "៥", "៦", "៧", "៨", "៩"];
+
+      function toKhmerNumber(num) {
+        if (num === undefined) return "០";
+        return num
+          .toString()
+          .split("")
+          .map((d) => khmerDigits[d])
+          .join("");
+      }
+
+      function Countdown() {
+        const target = new Date("2026-01-01T00:00:00+07:00");
+        const [time, setTime] = React.useState({});
+        const [newYear, setNewYear] = React.useState(false);
+
+        const calc = () => {
+          const now = new Date();
+          const diff = target - now;
+
+          if (diff <= 0) {
+            setNewYear(true);
+            return { d: 0, h: 0, m: 0, s: 0 };
+          }
+
+          return {
+            d: Math.floor(diff / 86400000),
+            h: Math.floor(diff / 3600000) % 24,
+            m: Math.floor(diff / 60000) % 60,
+            s: Math.floor(diff / 1000) % 60,
+          };
+        };
+
+        React.useEffect(() => {
+          const t = setInterval(() => setTime(calc()), 1000);
+          return () => clearInterval(t);
+        }, []);
+
+        React.useEffect(() => {
+          if (newYear) {
+            document.getElementById("sound").play();
+            startFireworks();
+          }
+        }, [newYear]);
+
+        return (
+          <div className="container">
+            <h1>
+              {newYear
+                ? "🎉 សួស្តីឆ្នាំថ្មី ២០២៦ 🎉"
+                : "ផ្ញើជូនមនុស្សជាទីស្រឡាញ់ ❤️រ៉ាសុីន😍"}
+            </h1>
+            {/*<h2>(UTC +7)</h2>*/}
+
+            {!newYear && (
+              <div className="countdown">
+                <Box label="ថ្ងៃ" value={time.d} />
+                <Box label="ម៉ោង" value={time.h} />
+                <Box label="នាទី" value={time.m} />
+                <Box label="វិនាទី" value={time.s} />
+              </div>
+            )}
+
+            {/* ❤️ LOVE MESSAGE (before midnight only) */}
+            {!newYear && (
+              <p
+                className="love-text"
+                style={{ animation: "fadeIn 2s ease-in-out" }}
+              >
+                អូនជាមនុស្សពិសេសបំផុតសម្រាប់បង 💖
+                <br />
+                ឆ្នាំថ្មីនេះ បងសូមជូនពរឲ្យអូននិងគ្រួសារមានសុភមង្គល😚
+                <br />
+                ស្នាមញញឹម និងក្ដីស្រឡាញ់ជានិច្ច 🌹
+              </p>
+            )}
+
+            {newYear && (
+              <div className="secret-box">
+                <img
+                  src="image copy.png"
+                  alt="Girlfriend"
+                  style={{
+                    width: "200px",
+                    height: "200px",
+                    objectFit: "cover",
+                    borderRadius: "50%",
+                    marginBottom: "12px",
+                    border: "3px solid rgba(255,255,255,0.5)",
+                    boxShadow: "0 4px 20px rgba(0,0,0,0.5)",
+                  }}
+                />
+
+                <span> បងស្រឡាញ់អូន 💕</span>
+                <TypingName text="ស្រីស្អាតរបស់បង 💖" />
+                <p>
+                  <br />
+                  អរគុណដែលបាននៅជាមួយបងក្នុងឆ្នាំ ២០២៥
+                  <br />
+                  ហើយបងរីករាយណាស់ដែលបានមានពេលវេលាពិសេសៗជាមួយអូន😘
+                  <br />
+                  សម្រាប់ឆ្នាំថ្មី ២០២៦ នេះ បងសូមជូនពរឲ្យអូនមានសុភមង្គល
+                  សុខភាពល្អ និងសំរេចបំណងទាំងអស់ដែលអូនចង់បាន
+                  <br />
+                  ❤️សូមឲ្យឆ្នាំថ្មីនេះពោរពេញទៅដោយក្តីស្រឡាញ់❤️
+                </p>
+              </div>
+            )}
+          </div>
+        );
+      }
+
+      const Box = ({ value, label }) => (
+        <div className="box">
+          <div className="number">{toKhmerNumber(value)}</div>
+          <div className="label">{label}</div>
+        </div>
+      );
+
+      ReactDOM.createRoot(document.getElementById("root")).render(
+        <Countdown />
+      );
+    </script>
+
+    <script>
+      const canvas = document.getElementById("fireworks");
+      const ctx = canvas.getContext("2d");
+      let w = (canvas.width = innerWidth);
+      let h = (canvas.height = innerHeight);
+
+      addEventListener("resize", () => {
+        w = canvas.width = innerWidth;
+        h = canvas.height = innerHeight;
+      });
+
+      class Particle {
+        constructor(x, y) {
+          this.x = x;
+          this.y = y;
+          this.r = Math.random() * 2 + 1;
+          this.vx = Math.random() * 5 - 2.5;
+          this.vy = Math.random() * 5 - 2.5;
+          this.life = 80;
+          this.color = `hsl(${Math.random() * 360},100%,60%)`;
+        }
+        update() {
+          this.x += this.vx;
+          this.y += this.vy;
+          this.life--;
+        }
+        draw() {
+          ctx.beginPath();
+          ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+          ctx.fillStyle = this.color;
+          ctx.fill();
+        }
+      }
+
+      let particles = [];
+      function firework() {
+        const x = Math.random() * w;
+        const y = Math.random() * h * 0.5;
+        for (let i = 0; i < 60; i++) particles.push(new Particle(x, y));
+      }
+
+      function animate() {
+        ctx.clearRect(0, 0, w, h);
+        particles = particles.filter((p) => p.life > 0);
+        particles.forEach((p) => {
+          p.update();
+          p.draw();
+        });
+        requestAnimationFrame(animate);
+      }
+
+      function startFireworks() {
+        setInterval(firework, 700);
+        animate();
+      }
+    </script>
+
+    <script>
+      const heartsContainer = document.querySelector(".hearts");
+
+      function createHeart() {
+        const heart = document.createElement("div");
+        heart.className = "heart";
+        heart.innerHTML = "💖🥰";
+
+        heart.style.left = Math.random() * 100 + "vw";
+        heart.style.animationDuration = 4 + Math.random() * 4 + "s";
+        heart.style.fontSize = 16 + Math.random() * 20 + "px";
+
+        heartsContainer.appendChild(heart);
+
+        setTimeout(() => heart.remove(), 8000);
+      }
+
+      setInterval(createHeart, 400);
+    </script>
+  </body>
+</html>
